@@ -99,7 +99,7 @@ jobs:
             verilator g++ make python3 curl ca-certificates git
 
       - name: Cache Verible and OSS CAD Suite
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             .tools/verible
@@ -152,7 +152,7 @@ jobs:
             gcc-riscv64-linux-gnu binutils-riscv64-linux-gnu
 
       - name: Cache Sail toolchain
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             .tools/sail
@@ -188,7 +188,7 @@ jobs:
             make python3 curl ca-certificates git
 
       - name: Cache OSS CAD Suite
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             .tools/oss-cad-suite

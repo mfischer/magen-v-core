@@ -28,7 +28,7 @@ jobs:
             make python3 curl ca-certificates git
 
       - name: Cache OSS CAD Suite
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             .tools/oss-cad-suite
