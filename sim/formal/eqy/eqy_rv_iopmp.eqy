@@ -1,0 +1,29 @@
+# Copyright (c) 2026 Magen V Core Contributors
+# SPDX-License-Identifier: Apache-2.0
+[options]
+
+[gold]
+plugin -i slang
+read_slang -DSYNTHESIS -G FI_HARDEN_EN=0 -G NUM_RRIDS=2 -G NUM_MDS=2 -G NUM_ENTRIES=4 --top rv_iopmp ../../rtl/pkg/ahb5_pkg.sv ../../rtl/pkg/magen_v_fsm_pkg.sv ../../rtl/core/rv_iopmp.sv
+memory_map
+prep -top rv_iopmp
+opt -full
+opt_clean -purge
+
+[gate]
+plugin -i slang
+read_slang -DSYNTHESIS -G FI_HARDEN_EN=0 -G NUM_RRIDS=2 -G NUM_MDS=2 -G NUM_ENTRIES=4 --top rv_iopmp ../../rtl/pkg/ahb5_pkg.sv ../../rtl/pkg/magen_v_fsm_pkg.sv ../../rtl/core/rv_iopmp.sv
+memory_map
+synth -nofsm -noabc -top rv_iopmp
+opt_clean -purge
+
+[match *]
+gold-nomatch downstream_ready
+
+[collect *]
+bind *_o
+
+[strategy sby]
+use sby
+depth 2
+engine smtbmc bitwuzla

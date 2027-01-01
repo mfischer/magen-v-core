@@ -1,0 +1,24 @@
+# Copyright (c) 2026 Magen V Core Contributors
+# SPDX-License-Identifier: Apache-2.0
+[options]
+mode bmc
+depth 4
+timeout 90
+expect pass,fail,timeout
+
+[engines]
+btor btormc
+
+[script]
+plugin -i slang
+read_rtlil mutated.il
+read_slang -DSYNTHESIS -DFORMAL --top test_eq rv_isa_pkg.sv test_eq.sv
+prep -top test_eq
+fmcombine test_eq u_ref u_uut
+flatten
+opt -fast
+
+[files]
+mutated.il
+rv_isa_pkg.sv
+test_eq.sv

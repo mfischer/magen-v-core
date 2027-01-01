@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 440" width="460" height="440">
+  <defs>
+    <linearGradient id="shieldLeft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E293B" />
+      <stop offset="100%" stop-color="#0F172A" />
+    </linearGradient>
+    <linearGradient id="shieldRight" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A" />
+      <stop offset="100%" stop-color="#090D16" />
+    </linearGradient>
+    <linearGradient id="cyanBorder" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="50%" stop-color="#0284C7" />
+      <stop offset="100%" stop-color="#22D3EE" />
+    </linearGradient>
+    <linearGradient id="cyanV" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#0284C7" />
+    </linearGradient>
+  </defs>
+
+  <path d="M 230 28 L 368 82 L 368 225 C 368 318 302 376 230 412 C 158 376 92 318 92 225 L 92 82 Z" fill="url(#cyanBorder)" />
+  <path d="M 230 36 L 100 88 L 100 223 C 100 310 162 366 230 401 Z" fill="url(#shieldLeft)" />
+  <path d="M 230 36 L 360 88 L 360 223 C 360 310 298 366 230 401 Z" fill="url(#shieldRight)" />
+  <path d="M 230 52 L 344 98 L 344 221 C 344 300 288 352 230 385 C 172 352 116 300 116 221 L 116 98 Z" fill="none" stroke="#0EA5E9" stroke-width="2.5" opacity="0.85" />
+
+  <g stroke="#0EA5E9" stroke-width="2" fill="none" opacity="0.65">
+    <path d="M 216 62 L 216 118 L 194 140 L 146 140" />
+    <circle cx="143" cy="140" r="3" fill="#090D16" stroke="#38BDF8" stroke-width="1.8" />
+    <path d="M 204 68 L 204 110 L 186 128 L 128 128" />
+    <path d="M 192 74 L 192 102 L 176 118 L 136 118" />
+    <circle cx="133" cy="118" r="3" fill="#090D16" stroke="#38BDF8" stroke-width="1.8" />
+    <path d="M 164 140 L 178 154 L 196 154" />
+    <circle cx="199" cy="154" r="3" fill="#090D16" stroke="#38BDF8" stroke-width="1.8" />
+
+    <path d="M 244 62 L 244 118 L 266 140 L 314 140" />
+    <circle cx="317" cy="140" r="3" fill="#090D16" stroke="#38BDF8" stroke-width="1.8" />
+    <path d="M 256 68 L 256 110 L 274 128 L 332 128" />
+    <path d="M 268 74 L 268 102 L 284 118 L 324 118" />
+    <circle cx="327" cy="118" r="3" fill="#090D16" stroke="#38BDF8" stroke-width="1.8" />
+    <path d="M 296 140 L 282 154 L 264 154" />
+    <circle cx="261" cy="154" r="3" fill="#090D16" stroke="#38BDF8" stroke-width="1.8" />
+  </g>
+
+  <polygon points="68,180 92,168 92,188" fill="#0284C7" />
+  <polygon points="392,180 368,168 368,188" fill="#0284C7" />
+  <polygon points="82,258 112,258 116,272" fill="#0F172A" />
+  <polygon points="378,258 348,258 344,272" fill="#0F172A" />
+
+  <polygon points="22,216 64,213 64,219" fill="#0EA5E9" />
+  <polygon points="438,216 396,213 396,219" fill="#0EA5E9" />
+
+  <polygon points="68,180 392,180 378,258 82,258" fill="#0B1120" stroke="#1E293B" stroke-width="1.5" />
+
+  <text x="230" y="229" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="46" font-weight="800" letter-spacing="2" text-anchor="middle">
+    <tspan fill="#F8FAFC">MAGEN </tspan><tspan fill="url(#cyanV)">V</tspan>
+  </text>
+
+  <text x="230" y="250" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="11.5" font-weight="600" letter-spacing="3.5" fill="#CBD5E1" text-anchor="middle">
+    AI FIRST RV32
+  </text>
+
+  <polygon points="186,294 230,326 274,294 230,315" fill="#0EA5E9" />
+  <polygon points="196,314 230,340 264,314 230,330" fill="#38BDF8" />
+</svg>

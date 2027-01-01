@@ -1,0 +1,24 @@
+# Google SystemVerilog Style Guide rules for Magen V RTL (Verible).
+# Run via: make -C sim/verilator lint-style
+
+# Core Google SV style rules enforced across rtl/{pkg,common,math,core,top}/*.sv:
+line-length=length:100
+no-tabs
+no-trailing-spaces
+posix-eof
+explicit-function-lifetime
+explicit-task-lifetime
+v2001-generate-begin
+typedef-enums
+typedef-structs-unions
+module-filename
+enum-name-style=style_regex:[a-z_0-9]+(_t|_e)
+parameter-name-style=localparam_style:ALL_CAPS;parameter_style:ALL_CAPS|CamelCase
+
+# Documented project SV-2012 compatibility exceptions:
+# - INIT_FILE / CODE_INIT_FILE stay untyped for broad synthesis tool compatibility.
+-explicit-parameter-storage-type
+# - Local temporary variables inside always_ff intentionally use blocking '=' assignments.
+-always-ff-non-blocking
+# - Existing arrays use explicit [0:N-1] unpacked ranges for consistency with formal/DPI code.
+-unpacked-dimensions-range-ordering

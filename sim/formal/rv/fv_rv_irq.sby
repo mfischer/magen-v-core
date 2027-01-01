@@ -1,0 +1,37 @@
+# Copyright (c) 2026 Magen V Core Contributors
+# SPDX-License-Identifier: Apache-2.0
+[tasks]
+clint_prove
+clic_bmc
+plic_bmc
+cover
+
+[options]
+clint_prove: mode prove
+clint_prove: depth 3
+clic_bmc: mode bmc
+clic_bmc: depth 6
+plic_bmc: mode bmc
+plic_bmc: depth 8
+cover: mode cover
+cover: depth 12
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+plugin -i slang
+clint_prove: read_slang -DSYNTHESIS -DFORMAL -DFV_MODE_CLINT --top fv_rv_irq ahb5_pkg.sv rv_isa_pkg.sv rv_clint.sv fv_rv_irq.sv
+clic_bmc:    read_slang -DSYNTHESIS -DFORMAL -DFV_MODE_CLIC  --top fv_rv_irq ahb5_pkg.sv rv_isa_pkg.sv rv_clic.sv  fv_rv_irq.sv
+plic_bmc:    read_slang -DSYNTHESIS -DFORMAL -DFV_MODE_PLIC  --top fv_rv_irq ahb5_pkg.sv rv_isa_pkg.sv rv_plic.sv  fv_rv_irq.sv
+cover:       read_slang -DSYNTHESIS -DFORMAL -DFV_MODE_CLINT -DFV_MODE_CLIC -DFV_MODE_PLIC -DFV_MODE_COVER --top fv_rv_irq ahb5_pkg.sv rv_isa_pkg.sv rv_clint.sv rv_clic.sv rv_plic.sv fv_rv_irq.sv
+memory_map -rom-only
+prep -top fv_rv_irq
+
+[files]
+../../../rtl/pkg/ahb5_pkg.sv
+../../../rtl/pkg/rv_isa_pkg.sv
+../../../rtl/core/rv_clint.sv
+../../../rtl/core/rv_clic.sv
+../../../rtl/core/rv_plic.sv
+fv_rv_irq.sv

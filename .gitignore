@@ -1,0 +1,31 @@
+# Local tool installations
+.tools
+
+# Verilator & simulation build directories
+obj_dir*/
+obj_test_*/
+work/
+
+# Waveforms & traces
+*.vcd
+*.fst
+*.jsonl
+
+# Compiled software & build artifacts
+*.elf
+*.hex
+*.bin
+*.o
+*.d
+
+# Python caches
+*.pyc
+__pycache__/
+
+# Formal / Sail caches
+sail_smt_cache
+
+# EDA logs & temporary directories
+.Xil/
+*.jou
+*.log

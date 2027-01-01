@@ -1,0 +1,46 @@
+name: Mutation Testing CI
+
+on:
+  schedule:
+    - cron: "0 5 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rv-mcy:
+    name: MCY Mutation Testing
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            make python3 curl ca-certificates git
+
+      - name: Cache OSS CAD Suite
+        uses: actions/cache@v6
+        with:
+          path: .tools/oss-cad-suite
+          key: tools-oss-cad-${{ runner.os }}-20261207
+
+      - name: Cache riscv-formal
+        uses: actions/cache@v6
+        with:
+          path: .tools/riscv-formal
+          key: tools-riscv-formal-${{ runner.os }}-c992aa61fdfe
+
+      - name: Install formal tools
+        run: ./scripts/install_tools.sh --formal
+
+      - name: Run mutation coverage suite
+        run: make -C sim/formal rv-mcy

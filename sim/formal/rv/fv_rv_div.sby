@@ -1,0 +1,30 @@
+# Copyright (c) 2026 Magen V Core Contributors
+# SPDX-License-Identifier: Apache-2.0
+[tasks]
+div_bmc
+div_prove
+cover
+
+[options]
+div_bmc: mode bmc
+div_bmc: depth 8
+div_prove: mode prove
+div_prove: depth 2
+cover: mode cover
+cover: depth 20
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+plugin -i slang
+div_bmc:   read_slang -DSYNTHESIS -DFORMAL -DFV_MODE_DIV_BMC   --top fv_rv_div rv_isa_pkg.sv magen_v_div.sv fv_rv_div.sv
+div_prove: read_slang -DSYNTHESIS -DFORMAL -DFV_MODE_DIV_PROVE --top fv_rv_div rv_isa_pkg.sv magen_v_div.sv fv_rv_div.sv
+cover:     read_slang -DSYNTHESIS -DFORMAL -DFV_MODE_COVER     --top fv_rv_div rv_isa_pkg.sv magen_v_div.sv fv_rv_div.sv
+memory_map -rom-only
+prep -top fv_rv_div
+
+[files]
+../../../rtl/pkg/rv_isa_pkg.sv
+../../../rtl/math/magen_v_div.sv
+fv_rv_div.sv

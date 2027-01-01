@@ -1,0 +1,52 @@
+[options]
+size 40
+seed 42
+tags KILLED PASSED NOCHANGE TIMEOUT
+
+[script]
+plugin -i slang
+read_slang -DSYNTHESIS -GNUM_REGIONS=4 --top rv_pmp ../../../../rtl/pkg/rv_isa_pkg.sv ../../../../rtl/core/rv_pmp.sv
+memory_map
+prep -top rv_pmp
+
+[files]
+../../../../rtl/pkg/rv_isa_pkg.sv
+../../../../rtl/core/rv_pmp.sv
+
+[logic]
+fm_res = result("test_fm")
+if fm_res == "FAIL":
+    tag("KILLED")
+    return
+if fm_res == "TIMEOUT":
+    tag("TIMEOUT")
+    return
+
+eq_res = result("test_eq")
+if eq_res == "PASS":
+    tag("NOCHANGE")
+elif eq_res == "FAIL":
+    tag("PASSED")
+else:
+    tag("TIMEOUT")
+
+[report]
+total = tags()
+killed = tags("KILLED")
+passed = tags("PASSED")
+nochange = tags("NOCHANGE")
+timeouts = tags("TIMEOUT")
+eff = killed + passed
+print(f"rv_pmp: total={total} KILLED={killed} PASSED={passed} NOCHANGE={nochange} TIMEOUT={timeouts}")
+if eff > 0:
+    print(f"rv_pmp kill_rate (KILLED/(KILLED+PASSED)): {100.0*killed/eff:.2f}% ({killed}/{eff})")
+
+[test test_fm]
+maxbatchsize 1
+expect PASS FAIL TIMEOUT
+run bash $PRJDIR/test_fm.sh
+
+[test test_eq]
+maxbatchsize 1
+expect PASS FAIL TIMEOUT
+run bash $PRJDIR/test_eq.sh

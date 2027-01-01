@@ -1,0 +1,23 @@
+# Copyright (c) 2026 Magen V Core Contributors
+# SPDX-License-Identifier: Apache-2.0
+[options]
+mode bmc
+depth 6
+timeout 30
+expect pass,fail,timeout
+
+[engines]
+btor btormc
+
+[script]
+plugin -i slang
+read_rtlil mutated.il
+read_slang -DSYNTHESIS -DFORMAL --top test_fm ahb5_pkg.sv magen_v_fsm_pkg.sv rv_isa_pkg.sv test_fm.sv
+prep -top test_fm
+
+[files]
+mutated.il
+ahb5_pkg.sv
+magen_v_fsm_pkg.sv
+rv_isa_pkg.sv
+test_fm.sv
