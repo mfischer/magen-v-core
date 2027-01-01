@@ -1,0 +1,47 @@
+name: Bug report
+description: Report a functional, formal, simulation, or build issue in Magen V Core
+title: "fix(<scope>): "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! For suspected security vulnerabilities, please use GitHub Security Advisories instead of opening a public issue.
+  - type: dropdown
+    id: profile
+    attributes:
+      label: Core profile
+      options:
+        - Magen V (mgv_*)
+        - Magen V Lite (mgvl_*)
+        - Shared RTL / Interconnect
+        - Build / CI / Docs
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Clear description of the bug and expected behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Reproduction steps
+      description: Commands, parameters, test ELF, or formal target that reproduces the issue.
+      placeholder: |
+        make -C sim/verilator rv-full
+        python3 sim/cosim/run_cosim.py --profile full --require-rtl
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / output
+      render: text
+  - type: input
+    id: env
+    attributes:
+      label: Commit SHA and tool versions
+      placeholder: e.g., commit abc1234, verilator 5.054, oss-cad-suite 2026-12-07

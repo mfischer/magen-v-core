@@ -1,0 +1,35 @@
+name: Feature request
+description: Propose a new ISA extension, microarchitectural feature, or verification flow
+title: "feat(<scope>): "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Motivation
+      description: What problem does this solve or what capability is missing?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed design
+      description: Outline RTL, CSR, parameter, verification, and documentation changes.
+    validations:
+      required: true
+  - type: dropdown
+    id: profile
+    attributes:
+      label: Target profile
+      options:
+        - Both (mgv_* and mgvl_*)
+        - Magen V (mgv_*)
+        - Magen V Lite (mgvl_*)
+        - Shared infrastructure / CI
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Optional notes on alternative approaches or trade-offs.

@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360" width="360" height="360">
+  <defs>
+    <linearGradient id="mgvLeft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E293B" />
+      <stop offset="100%" stop-color="#0F172A" />
+    </linearGradient>
+    <linearGradient id="mgvRight" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A" />
+      <stop offset="100%" stop-color="#090D16" />
+    </linearGradient>
+    <linearGradient id="mgvCyan" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="50%" stop-color="#0284C7" />
+      <stop offset="100%" stop-color="#22D3EE" />
+    </linearGradient>
+  </defs>
+
+  <!-- Outer Shield Bevel -->
+  <path d="M 180 22 L 296 68 L 296 184 C 296 260 240 308 180 338 C 120 308 64 260 64 184 L 64 68 Z" fill="url(#mgvCyan)" />
+
+  <!-- Faceted Dark Inner Shield -->
+  <path d="M 180 29 L 71 73 L 71 182 C 71 254 123 300 180 329 Z" fill="url(#mgvLeft)" />
+  <path d="M 180 29 L 289 73 L 289 182 C 289 254 237 300 180 329 Z" fill="url(#mgvRight)" />
+
+  <!-- Inner Trim -->
+  <path d="M 180 42 L 276 80 L 276 181 C 276 246 229 289 180 316 C 131 289 84 246 84 181 L 84 80 Z" fill="none" stroke="#0EA5E9" stroke-width="2" opacity="0.85" />
+
+  <!-- Dense Top PCB Traces (Mainline Core) -->
+  <g stroke="#0EA5E9" stroke-width="1.8" fill="none" opacity="0.75">
+    <path d="M 168 50 L 168 94 L 150 112 L 112 112" />
+    <circle cx="109" cy="112" r="2.5" fill="#090D16" stroke="#38BDF8" stroke-width="1.5" />
+    <path d="M 156 56 L 156 86 L 140 102 L 104 102" />
+    <circle cx="101" cy="102" r="2.5" fill="#090D16" stroke="#38BDF8" stroke-width="1.5" />
+
+    <path d="M 192 50 L 192 94 L 210 112 L 248 112" />
+    <circle cx="251" cy="112" r="2.5" fill="#090D16" stroke="#38BDF8" stroke-width="1.5" />
+    <path d="M 204 56 L 204 86 L 220 102 L 256 102" />
+    <circle cx="259" cy="102" r="2.5" fill="#090D16" stroke="#38BDF8" stroke-width="1.5" />
+  </g>
+
+  <!-- Ribbon Fold Shadows -->
+  <polygon points="44,148 64,138 64,154" fill="#0284C7" />
+  <polygon points="316,148 296,138 296,154" fill="#0284C7" />
+  <polygon points="56,212 80,212 84,224" fill="#0F172A" />
+  <polygon points="304,212 280,212 276,224" fill="#0F172A" />
+
+  <!-- Main Dark Ribbon Banner -->
+  <polygon points="44,148 316,148 304,212 56,212" fill="#0B1120" stroke="#1E293B" stroke-width="1.5" />
+
+  <!-- Core Prefix Label -->
+  <text x="180" y="187" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="38" font-weight="800" letter-spacing="1.5" text-anchor="middle">
+    <tspan fill="#F8FAFC">MG</tspan><tspan fill="url(#mgvCyan)">V_</tspan>
+  </text>
+
+  <!-- Tier Subtitle -->
+  <text x="180" y="204" font-family="ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace" font-size="10" font-weight="600" letter-spacing="3" fill="#CBD5E1" text-anchor="middle">
+    MAINLINE CORE
+  </text>
+
+  <!-- Bottom Double Chevron -->
+  <polygon points="146,242 180,268 214,242 180,259" fill="#0EA5E9" />
+  <polygon points="154,258 180,279 206,258 180,271" fill="#38BDF8" />
+</svg>

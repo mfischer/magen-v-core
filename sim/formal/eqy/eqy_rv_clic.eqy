@@ -1,0 +1,48 @@
+# Copyright (c) 2026 Magen V Core Contributors
+# SPDX-License-Identifier: Apache-2.0
+[options]
+
+[gold]
+plugin -i slang
+read_slang -DSYNTHESIS -G NUM_IRQS=8 --top rv_clic ../../rtl/pkg/ahb5_pkg.sv ../../rtl/pkg/rv_isa_pkg.sv ../../rtl/core/rv_clic.sv
+memory_map
+prep -top rv_clic
+opt_dff
+opt_clean -purge
+
+[gate]
+plugin -i slang
+read_slang -DSYNTHESIS -G NUM_IRQS=8 --top rv_clic ../../rtl/pkg/ahb5_pkg.sv ../../rtl/pkg/rv_isa_pkg.sv ../../rtl/core/rv_clic.sv
+memory_map
+synth -nofsm -noabc -top rv_clic
+opt_clean -purge
+
+[match *]
+gold-nomatch node_*
+gold-nomatch eff_ip
+gold-nomatch hw_irq
+gold-nomatch has_hw_irq
+gold-nomatch eff_thresh
+gold-nomatch is_int_reg
+gold-nomatch int_reg_idx
+gold-nomatch apb_wr
+gold-nomatch apb_rd
+gold-nomatch rdata
+
+[collect *]
+bind *_o
+group clic_irq_o*
+
+[strategy sat]
+use sat
+depth 2
+
+[strategy sby_pdr]
+use sby
+depth 2
+engine abc pdr
+
+[strategy sby]
+use sby
+depth 2
+engine smtbmc bitwuzla

@@ -1,0 +1,23 @@
+# Copyright (c) 2026 Magen V Core Contributors
+# SPDX-License-Identifier: Apache-2.0
+#
+# Generic Yosys synthesis sanity script (Tcl, invoked via `yosys -c`):
+#   - Reads SYNTH_FILES with SYNTH_PARAMS and elaborates SYNTH_TOP
+#   - Runs proc; opt
+#   - Asserts zero inferred latches ($dlatch, $adlatch, $dlatchsr)
+#   - Runs `check` for comb loops / undriven / multi-driven diagnostics
+#   - Prints `stat` cell counts
+
+set top_mod $::env(SYNTH_TOP)
+set params  $::env(SYNTH_PARAMS)
+set files   $::env(SYNTH_FILES)
+
+yosys plugin -i slang
+yosys "read_slang -DSYNTHESIS $params --top $top_mod $files"
+yosys hierarchy -check -top $top_mod
+yosys proc
+yosys opt
+# Assert zero inferred latches
+yosys select -assert-none "t:\$dlatch" "t:\$adlatch" "t:\$dlatchsr"
+yosys check
+yosys tee -q -a /dev/stdout stat

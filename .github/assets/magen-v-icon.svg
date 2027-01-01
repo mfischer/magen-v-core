@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="iconLeft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E293B" />
+      <stop offset="100%" stop-color="#0F172A" />
+    </linearGradient>
+    <linearGradient id="iconRight" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A" />
+      <stop offset="100%" stop-color="#090D16" />
+    </linearGradient>
+    <linearGradient id="iconCyan" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="50%" stop-color="#0284C7" />
+      <stop offset="100%" stop-color="#22D3EE" />
+    </linearGradient>
+  </defs>
+
+  <path d="M 64 6 L 114 26 L 114 68 C 114 96 90 113 64 123 C 38 113 14 96 14 68 L 14 26 Z" fill="url(#iconCyan)" />
+  <path d="M 64 11 L 19 29 L 19 67 C 19 92 41 108 64 117 Z" fill="url(#iconLeft)" />
+  <path d="M 64 11 L 109 29 L 109 67 C 109 92 87 108 64 117 Z" fill="url(#iconRight)" />
+
+  <g stroke="#0EA5E9" stroke-width="2.5" fill="none" stroke-linecap="round" opacity="0.8">
+    <path d="M 56 22 L 56 36 L 44 46 L 32 46" />
+    <circle cx="30" cy="46" r="2.5" fill="#38BDF8" stroke="none" />
+    <path d="M 72 22 L 72 36 L 84 46 L 96 46" />
+    <circle cx="98" cy="46" r="2.5" fill="#38BDF8" stroke="none" />
+  </g>
+
+  <polygon points="41,54 53,54 64,81 75,54 87,54 69,96 59,96" fill="url(#iconCyan)" />
+  <polygon points="50,99 64,109 78,99 64,104" fill="#38BDF8" opacity="0.85" />
+</svg>

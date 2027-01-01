@@ -1,0 +1,33 @@
+# Copyright (c) 2026 Magen V Core Contributors
+# SPDX-License-Identifier: Apache-2.0
+[options]
+
+[gold]
+plugin -i slang
+read_slang -DSYNTHESIS --top magen_v_ecc_secded ../../rtl/common/magen_v_ecc_secded.sv
+memory_map
+prep -top magen_v_ecc_secded
+opt_clean -purge
+
+[gate]
+plugin -i slang
+read_slang -DSYNTHESIS --top magen_v_ecc_secded ../../rtl/common/magen_v_ecc_secded.sv
+memory_map
+synth -nofsm -top magen_v_ecc_secded
+opt_clean -purge
+
+[match *]
+gold-nomatch data_bit_flip
+gold-nomatch chk_bit_flip
+
+[collect *]
+bind *_o
+
+[strategy sat]
+use sat
+depth 2
+
+[strategy sby]
+use sby
+depth 2
+engine smtbmc bitwuzla

@@ -1,0 +1,48 @@
+# Copyright (c) 2026 Magen V Core Contributors
+# SPDX-License-Identifier: Apache-2.0
+[tasks]
+bmc
+cover
+
+[options]
+bmc: mode bmc
+bmc: depth 9
+cover: mode cover
+cover: depth 10
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+plugin -i slang
+bmc: read_slang -USYNTHESIS -DFORMAL -DRVFI -DRISCV_FORMAL_ALTOPS -I. --top fv_mgv_sail ahb5_pkg.sv magen_v_fsm_pkg.sv magen_v_top_pkg.sv rv_isa_pkg.sv magen_v_ecc_secded.sv magen_v_sram_wrapper.sv magen_v_icache_2way.sv magen_v_div.sv magen_v_fp_regfile.sv magen_v_fp_fma.sv magen_v_fp_div_sqrt.sv magen_v_fp_cvt.sv rv_regfile.sv rv_pmp.sv rv_triggers.sv mgv_fetch.sv mgv_decode.sv mgv_alu_dsp_bm.sv mgv_fpu_wrap.sv mgv_cfi.sv mgv_lsu.sv mgv_ex_ctrl.sv mgv_core_top.sv rv32imcb_step.sv fv_mgv_sail.sv
+cover: read_slang -USYNTHESIS -DFORMAL -DRVFI -DRISCV_FORMAL_ALTOPS -DFV_MODE_COVER -I. --top fv_mgv_sail ahb5_pkg.sv magen_v_fsm_pkg.sv magen_v_top_pkg.sv rv_isa_pkg.sv magen_v_ecc_secded.sv magen_v_sram_wrapper.sv magen_v_icache_2way.sv magen_v_div.sv magen_v_fp_regfile.sv magen_v_fp_fma.sv magen_v_fp_div_sqrt.sv magen_v_fp_cvt.sv rv_regfile.sv rv_pmp.sv rv_triggers.sv mgv_fetch.sv mgv_decode.sv mgv_alu_dsp_bm.sv mgv_fpu_wrap.sv mgv_cfi.sv mgv_lsu.sv mgv_ex_ctrl.sv mgv_core_top.sv rv32imcb_step.sv fv_mgv_sail.sv
+prep -top fv_mgv_sail
+
+[files]
+../../../../rtl/pkg/ahb5_pkg.sv
+../../../../rtl/pkg/magen_v_fsm_pkg.sv
+../../../../rtl/pkg/magen_v_top_pkg.sv
+../../../../rtl/pkg/rv_isa_pkg.sv
+../../../../rtl/common/magen_v_ecc_secded.sv
+../../../../rtl/common/magen_v_sram_wrapper.sv
+../../../../rtl/common/magen_v_icache_2way.sv
+../../../../rtl/math/magen_v_div.sv
+../../../../rtl/math/magen_v_fp_regfile.sv
+../../../../rtl/math/magen_v_fp_fma.sv
+../../../../rtl/math/magen_v_fp_div_sqrt.sv
+../../../../rtl/math/magen_v_fp_cvt.sv
+../../../../rtl/core/rv_regfile.sv
+../../../../rtl/core/rv_pmp.sv
+../../../../rtl/core/rv_triggers.sv
+../../../../rtl/core/mgv_fetch.sv
+../../../../rtl/core/mgv_decode.sv
+../../../../rtl/core/mgv_alu_dsp_bm.sv
+../../../../rtl/core/mgv_fpu_wrap.sv
+../../../../rtl/core/mgv_cfi.sv
+../../../../rtl/core/mgv_lsu.sv
+../../../../rtl/core/mgv_ex_ctrl.sv
+../../../../rtl/core/mgv_core_top.sv
+../../work/sail_rv32_ref/rv32imcb_step.sv
+../../work/sail_rv32_ref/sail_modules.sv
+fv_mgv_sail.sv

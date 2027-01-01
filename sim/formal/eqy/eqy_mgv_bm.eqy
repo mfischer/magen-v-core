@@ -1,0 +1,42 @@
+# Copyright (c) 2026 Magen V Core Contributors
+# SPDX-License-Identifier: Apache-2.0
+[options]
+
+[gold]
+plugin -i slang
+read_slang -DSYNTHESIS -DRISCV_FORMAL_ALTOPS -GFAST_MUL=0 --top mgv_alu_dsp_bm ../../rtl/pkg/rv_isa_pkg.sv ../../rtl/math/magen_v_div.sv ../../rtl/core/mgv_alu_dsp_bm.sv
+memory_map
+prep -top mgv_alu_dsp_bm
+opt_dff
+opt_clean -purge
+
+[gate]
+plugin -i slang
+read_slang -DSYNTHESIS -DRISCV_FORMAL_ALTOPS -GFAST_MUL=0 --top mgv_alu_dsp_bm ../../rtl/pkg/rv_isa_pkg.sv ../../rtl/math/magen_v_div.sv ../../rtl/core/mgv_alu_dsp_bm.sv
+memory_map
+synth -nofsm -top mgv_alu_dsp_bm
+opt_clean -purge
+
+[match *]
+gold-nomatch mul_a_signed
+gold-nomatch mul_b_signed
+gold-nomatch mul_abs_a
+gold-nomatch mul_abs_b
+gold-nomatch mul_want_hi
+gold-nomatch mul_neg_res
+gold-nomatch div_altops_comb
+gold-nomatch gen_iter_mul.sum_next
+gold-nomatch gen_iter_mul.pp_sel
+gold-nomatch gen_iter_mul.prod_final
+
+[collect *]
+bind *_o
+group alu_res_o*
+group mul_res_o*
+group div_res_o*
+group gen_iter_mul.ma*
+
+[strategy sby]
+use sby
+depth 2
+engine smtbmc bitwuzla

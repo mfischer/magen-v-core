@@ -1,0 +1,146 @@
+name: Full Formal CI
+
+on:
+  push:
+    branches:
+      - main
+  schedule:
+    - cron: "0 3 * * *"
+  workflow_dispatch:
+  pull_request:
+    types: [labeled, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: formal-full-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  riscv-formal-lite:
+    name: riscv-formal (Magen V Lite)
+    if: >-
+      github.event_name != 'pull_request' ||
+      contains(github.event.pull_request.labels.*.name, 'run-full-formal')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            make python3 curl ca-certificates git
+
+      - name: Cache OSS CAD Suite and riscv-formal
+        uses: actions/cache@v4
+        with:
+          path: |
+            .tools/oss-cad-suite
+            .tools/riscv-formal
+          key: tools-formal-${{ runner.os }}-20261207-c992aa61fdfe
+
+      - name: Install formal tools
+        run: ./scripts/install_tools.sh --formal
+
+      - name: Run riscv-formal for Magen V Lite
+        run: make -C sim/formal rv-formal-core
+
+  riscv-formal-full:
+    name: riscv-formal (Magen V)
+    if: >-
+      github.event_name != 'pull_request' ||
+      contains(github.event.pull_request.labels.*.name, 'run-full-formal')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            make python3 curl ca-certificates git
+
+      - name: Cache OSS CAD Suite and riscv-formal
+        uses: actions/cache@v4
+        with:
+          path: |
+            .tools/oss-cad-suite
+            .tools/riscv-formal
+          key: tools-formal-${{ runner.os }}-20261207-c992aa61fdfe
+
+      - name: Install formal tools
+        run: ./scripts/install_tools.sh --formal
+
+      - name: Run riscv-formal for Magen V
+        run: make -C sim/formal rv-full-formal
+
+  sail-sv-equiv:
+    name: Sail SV Equivalence
+    if: >-
+      github.event_name != 'pull_request' ||
+      contains(github.event.pull_request.labels.*.name, 'run-full-formal')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            make python3 curl ca-certificates git
+
+      - name: Cache OSS CAD Suite and Sail toolchain
+        uses: actions/cache@v4
+        with:
+          path: |
+            .tools/oss-cad-suite
+            .tools/riscv-formal
+            .tools/sail
+            .tools/sail-riscv
+            .tools/sail-riscv-src
+          key: tools-formal-sail-${{ runner.os }}-20261207-c992aa61fdfe-0.20.3-0.17.1-80e9be9c5707
+
+      - name: Install formal and Sail tools
+        run: ./scripts/install_tools.sh --formal --sail
+
+      - name: Run Sail SV single-step equivalence
+        run: make -C sim/formal rv-sail rv-full-sail
+
+  icache-formal:
+    name: I-Cache Formal Proofs
+    if: >-
+      github.event_name != 'pull_request' ||
+      contains(github.event.pull_request.labels.*.name, 'run-full-formal')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            make python3 curl ca-certificates git
+
+      - name: Cache OSS CAD Suite
+        uses: actions/cache@v4
+        with:
+          path: |
+            .tools/oss-cad-suite
+            .tools/riscv-formal
+          key: tools-formal-${{ runner.os }}-20261207-c992aa61fdfe
+
+      - name: Install formal tools
+        run: ./scripts/install_tools.sh --formal
+
+      - name: Run I-cache formal suite
+        run: make -C sim/formal icache

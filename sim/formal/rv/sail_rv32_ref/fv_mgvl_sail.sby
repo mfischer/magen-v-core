@@ -1,0 +1,41 @@
+# Copyright (c) 2026 Magen V Core Contributors
+# SPDX-License-Identifier: Apache-2.0
+[tasks]
+bmc
+cover
+
+[options]
+bmc: mode bmc
+bmc: depth 8
+cover: mode cover
+cover: depth 10
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+plugin -i slang
+bmc: read_slang -USYNTHESIS -DFORMAL -DRVFI -DRISCV_FORMAL_ALTOPS -I. --top fv_mgvl_sail ahb5_pkg.sv magen_v_fsm_pkg.sv magen_v_top_pkg.sv rv_isa_pkg.sv magen_v_ecc_secded.sv magen_v_div.sv rv_regfile.sv rv_pmp.sv rv_triggers.sv mgv_cfi.sv mgvl_fetch.sv mgvl_decode.sv mgvl_alu_mul.sv mgvl_lsu.sv mgvl_ex_ctrl.sv mgvl_core_top.sv rv32imc_step.sv fv_mgvl_sail.sv
+cover: read_slang -USYNTHESIS -DFORMAL -DRVFI -DRISCV_FORMAL_ALTOPS -DFV_MODE_COVER -I. --top fv_mgvl_sail ahb5_pkg.sv magen_v_fsm_pkg.sv magen_v_top_pkg.sv rv_isa_pkg.sv magen_v_ecc_secded.sv magen_v_div.sv rv_regfile.sv rv_pmp.sv rv_triggers.sv mgv_cfi.sv mgvl_fetch.sv mgvl_decode.sv mgvl_alu_mul.sv mgvl_lsu.sv mgvl_ex_ctrl.sv mgvl_core_top.sv rv32imc_step.sv fv_mgvl_sail.sv
+prep -top fv_mgvl_sail
+
+[files]
+../../../../rtl/pkg/ahb5_pkg.sv
+../../../../rtl/pkg/magen_v_fsm_pkg.sv
+../../../../rtl/pkg/magen_v_top_pkg.sv
+../../../../rtl/pkg/rv_isa_pkg.sv
+../../../../rtl/common/magen_v_ecc_secded.sv
+../../../../rtl/math/magen_v_div.sv
+../../../../rtl/core/rv_regfile.sv
+../../../../rtl/core/rv_pmp.sv
+../../../../rtl/core/rv_triggers.sv
+../../../../rtl/core/mgv_cfi.sv
+../../../../rtl/core/mgvl_fetch.sv
+../../../../rtl/core/mgvl_decode.sv
+../../../../rtl/core/mgvl_alu_mul.sv
+../../../../rtl/core/mgvl_lsu.sv
+../../../../rtl/core/mgvl_ex_ctrl.sv
+../../../../rtl/core/mgvl_core_top.sv
+../../work/sail_rv32_ref/rv32imc_step.sv
+../../work/sail_rv32_ref/sail_modules.sv
+fv_mgvl_sail.sv

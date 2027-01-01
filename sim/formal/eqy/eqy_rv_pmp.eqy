@@ -1,0 +1,37 @@
+# Copyright (c) 2026 Magen V Core Contributors
+# SPDX-License-Identifier: Apache-2.0
+[options]
+
+[gold]
+plugin -i slang
+read_slang -DSYNTHESIS --top rv_pmp ../../rtl/pkg/rv_isa_pkg.sv ../../rtl/core/rv_pmp.sv
+memory_map
+prep -top rv_pmp
+opt_dff
+opt_clean -purge
+
+[gate]
+plugin -i slang
+read_slang -DSYNTHESIS --top rv_pmp ../../rtl/pkg/rv_isa_pkg.sv ../../rtl/core/rv_pmp.sv
+memory_map
+synth -nofsm -top rv_pmp
+opt_clean -purge
+
+[match *]
+gold-nomatch is_mseccfg_addr
+gold-nomatch is_mseccfgh_addr
+gold-nomatch is_pmpcfg_addr
+gold-nomatch is_pmpaddr_addr
+gold-nomatch entry_valid
+gold-nomatch entry_base
+gold-nomatch entry_top
+gold-nomatch any_locked
+
+[collect *]
+group if_resp_o*
+group lsu_resp_o*
+
+[strategy sby]
+use sby
+depth 2
+engine smtbmc bitwuzla

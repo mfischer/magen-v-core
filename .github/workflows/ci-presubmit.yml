@@ -1,0 +1,205 @@
+name: Presubmit CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: presubmit-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  commit-check:
+    name: Conventional Commit Check
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Validate PR commit messages
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          import subprocess
+          import sys
+
+          base = os.environ["BASE_SHA"]
+          head = os.environ["HEAD_SHA"]
+          revs = subprocess.check_output(
+              ["git", "rev-list", f"{base}..{head}"], text=True
+          ).splitlines()
+          if not revs:
+              print("No commits to check.")
+              sys.exit(0)
+
+          subj_re = re.compile(
+              r"^(feat|fix|build|ci|docs|perf|refactor|revert|style|test)"
+              r"(\([a-z0-9_./-]+\))?: [a-z0-9].*$"
+          )
+          signoff_re = re.compile(r"^Signed-off-by: .+ <[^>\s]+@[^>\s]+>$", re.MULTILINE)
+
+          failed = False
+          for sha in revs:
+              msg = subprocess.check_output(
+                  ["git", "log", "-1", "--format=%B", sha], text=True
+              ).strip()
+              subject = msg.splitlines()[0] if msg else ""
+              short = sha[:12]
+
+              if subject.startswith("Merge "):
+                  print(f"[skip] {short}: merge commit")
+                  continue
+
+              commit_ok = True
+              if not subj_re.match(subject):
+                  print(f"[FAIL] {short}: invalid subject: {subject!r}")
+                  print("       Expected: <type>[(<scope>)]: <lowercase description>")
+                  print("       Allowed types: feat, fix, build, ci, docs, perf, refactor, revert, style, test")
+                  commit_ok = False
+              elif subject.endswith("."):
+                  print(f"[FAIL] {short}: subject must not end with a period: {subject!r}")
+                  commit_ok = False
+
+              if not signoff_re.search(msg):
+                  print(f"[FAIL] {short}: missing 'Signed-off-by: Name <email>' trailer")
+                  commit_ok = False
+
+              if commit_ok:
+                  print(f"[PASS] {short}: {subject}")
+              else:
+                  failed = True
+
+          if failed:
+              sys.exit(1)
+          PY
+
+  lint-and-synth:
+    name: SPDX, Lint, and Yosys Synth
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            verilator g++ make python3 curl ca-certificates git
+
+      - name: Cache Verible and OSS CAD Suite
+        uses: actions/cache@v4
+        with:
+          path: |
+            .tools/verible
+            .tools/oss-cad-suite
+            .tools/riscv-formal
+          key: tools-lint-formal-${{ runner.os }}-v0.0-4318-g18044dc8-20261207-c992aa61fdfe
+
+      - name: Install Verible and OSS CAD Suite
+        run: ./scripts/install_tools.sh --lint --formal
+
+      - name: Check SPDX license headers
+        run: ./scripts/check_spdx.sh
+
+      - name: Run Verible style and Verilator lint
+        run: make -C sim/verilator lint-style lint-rv-lite lint-rv-full
+
+      - name: Run Yosys synthesis and zero-latch check
+        run: make -C sim/synth check
+
+  unit-tests:
+    name: Verilator Unit Tests
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            verilator g++ make python3 gcc-riscv64-linux-gnu binutils-riscv64-linux-gnu
+
+      - name: Build bare-metal tests and run unit tests
+        run: |
+          make -C sw/rv_tests
+          make -C sim/verilator test-units
+
+  sail-cosim:
+    name: Sail Differential Cosimulation
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            verilator g++ make python3 curl ca-certificates git \
+            gcc-riscv64-linux-gnu binutils-riscv64-linux-gnu
+
+      - name: Cache Sail toolchain
+        uses: actions/cache@v4
+        with:
+          path: |
+            .tools/sail
+            .tools/sail-riscv
+            .tools/sail-riscv-src
+          key: tools-sail-${{ runner.os }}-0.20.3-0.17.1-80e9be9c5707
+
+      - name: Install Sail toolchain
+        run: ./scripts/install_tools.sh --sail
+
+      - name: Build bare-metal tests and RTL simulators
+        run: |
+          make -C sw/rv_tests
+          make -C sim/verilator rv-lite rv-lite-plic rv-full rv-full-plic
+
+      - name: Run Sail cosimulation (Magen V Lite)
+        run: python3 sim/cosim/run_cosim.py --profile lite --require-rtl
+
+      - name: Run Sail cosimulation (Magen V)
+        run: python3 sim/cosim/run_cosim.py --profile full --require-rtl
+
+  formal-fast:
+    name: Fast Formal and EQY
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install system packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            make python3 curl ca-certificates git
+
+      - name: Cache OSS CAD Suite
+        uses: actions/cache@v4
+        with:
+          path: |
+            .tools/oss-cad-suite
+            .tools/riscv-formal
+          key: tools-formal-${{ runner.os }}-20261207-c992aa61fdfe
+
+      - name: Install OSS CAD Suite
+        run: ./scripts/install_tools.sh --formal
+
+      - name: Run fast formal and EQY suites
+        run: |
+          make -C sim/formal \
+            rv-pmp rv-irq rv-dm rv-div rv-full-cfi rv-full-zcmp \
+            rv-iopmp rv-full-fpu ecc rv-eqy rv-full-eqy eqy-ecc eqy-fi-ctrl
