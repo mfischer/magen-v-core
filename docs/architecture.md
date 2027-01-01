@@ -31,6 +31,8 @@ Key top-level parameters exposed by `mgv_soc_top`, `mgvl_soc_top`, and
 | --- | --- | --- |
 | `CORE_PROFILE` | `PROFILE_FULL` / `PROFILE_LITE` | Selects Magen V or Magen V Lite inside `magen_v_soc_top` |
 | `RV_IRQ_CTRL` | `RV_IRQ_CLIC` (`0`) | Interrupt controller selection: `RV_IRQ_CLIC` (`0`) or `RV_IRQ_PLIC` (`1`) |
+| `CLIC_REG_IN` | `1'b0` | Register hardware IRQ inputs into `rv_clic` before arbitration (1-cycle input stage for FPGA timing closure) |
+| `CLIC_REG_OUT` | `1'b0` | Register `rv_clic` `clic_irq_o` output (flushed on `rst`, `irq_ack`, or APB write; breaks comparator tree off core fetch path) |
 | `PMP_EN` | `1'b1` | Enable PMP and Smepmp (`rv_pmp`) |
 | `PMP_REGIONS` | `16` / `8` | Number of PMP entries (1..16) |
 | `USER_MODE_EN` | `1'b1` | Enable U-mode execution |
@@ -158,6 +160,12 @@ Mapped at `0x4C00_0000`–`0x4CFF_FFFF` (`INTCTLBITS = 4`):
   `log2(N)` comparator tree, and edge-pending clear on acknowledge.
 - Vector mapping: ID 3 = `sw_irq`, ID 7 = `timer_irq`, ID 11 = `ext_irq`,
   ID `16 + k` = `irq_i[k]`.
+- Optional pipeline registers (`REG_IN=1`, `REG_OUT=1`; forwarded via
+  `CLIC_REG_IN`/`CLIC_REG_OUT` on `magen_v_soc_top`) break slow external IRQ
+  sources and the comparator tree off the core's interrupt/fetch path for
+  higher-frequency FPGA timing closure; `REG_OUT=1` clears `clic_irq_o` to
+  `RV_CLIC_IRQ_IDLE` on `rst`, `irq_ack_i`, or APB register writes so edge
+  acknowledges and software disables never present a stale interrupt.
 
 ### PLIC (`rv_plic`, `RV_IRQ_CTRL = 1`)
 

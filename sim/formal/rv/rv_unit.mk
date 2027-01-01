@@ -28,7 +28,7 @@ rv-pmp:
 
 rv-irq:
 	@mkdir -p $(RV_WORK_DIR)
-	cd $(RV_UNIT_DIR) && $(RV_SBY) $(RV_SBY_FLAGS) --prefix $(RV_WORK_DIR)/fv_rv_irq fv_rv_irq.sby clint_prove clic_bmc plic_bmc cover
+	cd $(RV_UNIT_DIR) && $(RV_SBY) $(RV_SBY_FLAGS) --prefix $(RV_WORK_DIR)/fv_rv_irq fv_rv_irq.sby clint_prove clic_bmc clic_pipe_bmc plic_bmc cover
 
 rv-dm:
 	@mkdir -p $(RV_WORK_DIR)

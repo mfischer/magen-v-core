@@ -10,6 +10,8 @@
 //   - Supports level/edge trigger polarity (attr[2:1]), shv (attr[0]),
 //     cliccfg.nlbits level/priority split, mintstatus_mil_i/mintthresh_i
 //     arbitration, and clearing edge-triggered pending bits on irq_ack_i.
+//   - Optional REG_IN / REG_OUT pipeline stages break external IRQ routing
+//     and the log2(N) comparator tree off the core's interrupt/fetch path.
 //
 // SV-2012 subset:
 //   - Active-high synchronous reset (rst).
@@ -18,7 +20,9 @@
 
 module rv_clic #(
   parameter int unsigned NUM_IRQS   = 64,
-  parameter int unsigned INTCTLBITS = 4
+  parameter int unsigned INTCTLBITS = 4,
+  parameter bit          REG_IN     = 1'b0,
+  parameter bit          REG_OUT    = 1'b0
 ) (
   input  logic                     clk,
   input  logic                     rst,
@@ -39,10 +43,12 @@ module rv_clic #(
   output rv_isa_pkg::rv_clic_irq_t clic_irq_o
 );
 
+  import rv_isa_pkg::RV_CLIC_IRQ_IDLE;
   import rv_isa_pkg::RV_IRQ_MEI;
   import rv_isa_pkg::RV_IRQ_MSI;
   import rv_isa_pkg::RV_IRQ_MTI;
   import rv_isa_pkg::RV_PRIV_M;
+  import rv_isa_pkg::rv_clic_irq_t;
 
   localparam int unsigned TOTAL_IRQS  = NUM_IRQS + 16;
   localparam int unsigned IDX_W       = $clog2((TOTAL_IRQS > 1) ? TOTAL_IRQS : 2);
@@ -72,23 +78,40 @@ module rv_clic #(
   assign int_reg_idx = apb_m2s_i.paddr[15:2] - 14'h0400;
 
   // Map hardware interrupt inputs onto unified vector.
+  logic [TOTAL_IRQS-1:0] hw_irq_raw;
   logic [TOTAL_IRQS-1:0] hw_irq;
   logic [TOTAL_IRQS-1:0] has_hw_irq;
 
   always_comb begin
-    hw_irq                     = '0;
-    has_hw_irq                 = '0;
-    hw_irq[RV_IRQ_MSI[IDX_W-1:0]]     = sw_irq_i;
-    hw_irq[RV_IRQ_MTI[IDX_W-1:0]]     = timer_irq_i;
-    hw_irq[RV_IRQ_MEI[IDX_W-1:0]]     = ext_irq_i;
+    hw_irq_raw                        = '0;
+    has_hw_irq                        = '0;
+    hw_irq_raw[RV_IRQ_MSI[IDX_W-1:0]] = sw_irq_i;
+    hw_irq_raw[RV_IRQ_MTI[IDX_W-1:0]] = timer_irq_i;
+    hw_irq_raw[RV_IRQ_MEI[IDX_W-1:0]] = ext_irq_i;
     has_hw_irq[RV_IRQ_MSI[IDX_W-1:0]] = 1'b1;
     has_hw_irq[RV_IRQ_MTI[IDX_W-1:0]] = 1'b1;
     has_hw_irq[RV_IRQ_MEI[IDX_W-1:0]] = 1'b1;
     for (int k = 0; k < NUM_IRQS; k = k + 1) begin
-      hw_irq[16 + k]     = irq_i[k];
+      hw_irq_raw[16 + k] = irq_i[k];
       has_hw_irq[16 + k] = 1'b1;
     end
   end
+
+  generate
+    if (REG_IN) begin : gen_reg_in
+      logic [TOTAL_IRQS-1:0] hw_irq_in_q;
+      always_ff @(posedge clk) begin
+        if (rst) begin
+          hw_irq_in_q <= '0;
+        end else begin
+          hw_irq_in_q <= hw_irq_raw;
+        end
+      end
+      assign hw_irq = hw_irq_in_q;
+    end else begin : gen_comb_in
+      assign hw_irq = hw_irq_raw;
+    end
+  endgenerate
 
   // Architectural CLIC state.
   logic [3:0]            nlbits_q;
@@ -268,13 +291,33 @@ module rv_clic #(
                                 : 8'd0;
   assign eff_thresh = (mintstatus_mil_i > mintthresh_i) ? mintstatus_mil_i : mintthresh_i;
 
+  rv_clic_irq_t clic_irq_comb;
+
   always_comb begin
-    clic_irq_o.valid = win_valid && (win_lvl > eff_thresh);
-    clic_irq_o.id    = win_valid ? node_id[TREE_LEVELS][0] : 12'd0;
-    clic_irq_o.level = win_lvl;
-    clic_irq_o.shv   = win_valid ? node_shv[TREE_LEVELS][0] : 1'b0;
-    clic_irq_o.priv  = RV_PRIV_M;
+    clic_irq_comb.valid = win_valid && (win_lvl > eff_thresh);
+    clic_irq_comb.id    = win_valid ? node_id[TREE_LEVELS][0] : 12'd0;
+    clic_irq_comb.level = win_lvl;
+    clic_irq_comb.shv   = win_valid ? node_shv[TREE_LEVELS][0] : 1'b0;
+    clic_irq_comb.priv  = RV_PRIV_M;
   end
+
+  generate
+    if (REG_OUT) begin : gen_reg_out
+      rv_clic_irq_t clic_irq_q;
+      // Flush on ack or APB write so edge acks and SW disables never present
+      // a stale interrupt on the following cycle.
+      always_ff @(posedge clk) begin
+        if (rst || irq_ack_i || apb_wr) begin
+          clic_irq_q <= RV_CLIC_IRQ_IDLE;
+        end else begin
+          clic_irq_q <= clic_irq_comb;
+        end
+      end
+      assign clic_irq_o = clic_irq_q;
+    end else begin : gen_comb_out
+      assign clic_irq_o = clic_irq_comb;
+    end
+  endgenerate
 
   // Combinational APB read path.
   logic [31:0] rdata;

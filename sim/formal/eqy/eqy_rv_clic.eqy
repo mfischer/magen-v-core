@@ -20,9 +20,11 @@ opt_clean -purge
 [match *]
 gold-nomatch node_*
 gold-nomatch eff_ip
+gold-nomatch hw_irq_raw
 gold-nomatch hw_irq
 gold-nomatch has_hw_irq
 gold-nomatch eff_thresh
+gold-nomatch clic_irq_comb
 gold-nomatch is_int_reg
 gold-nomatch int_reg_idx
 gold-nomatch apb_wr

@@ -37,6 +37,7 @@ module fv_rv_irq #(
 );
 
   import ahb5_pkg::apb_s2m_t;
+  import rv_isa_pkg::RV_CLIC_IRQ_IDLE;
   import rv_isa_pkg::RV_IRQ_MEI;
   import rv_isa_pkg::RV_IRQ_MSI;
   import rv_isa_pkg::RV_IRQ_MTI;
@@ -167,12 +168,22 @@ module fv_rv_irq #(
   localparam int unsigned CLIC_TOTAL = CLIC_IRQS + 16;
   localparam logic [7:0]  CLIC_MASK  = 8'hFF << (8 - CLIC_BITS);
 
+`ifdef FV_CLIC_PIPE
+  localparam bit CLIC_REG_IN  = 1'b1;
+  localparam bit CLIC_REG_OUT = 1'b1;
+`else
+  localparam bit CLIC_REG_IN  = 1'b0;
+  localparam bit CLIC_REG_OUT = 1'b0;
+`endif
+
   apb_s2m_t     clic_apb_o;
   rv_clic_irq_t clic_irq_o;
 
   rv_clic #(
     .NUM_IRQS   (CLIC_IRQS),
-    .INTCTLBITS (CLIC_BITS)
+    .INTCTLBITS (CLIC_BITS),
+    .REG_IN     (CLIC_REG_IN),
+    .REG_OUT    (CLIC_REG_OUT)
   ) u_clic (
     .clk              (clk),
     .rst              (in_rst),
@@ -210,22 +221,36 @@ module fv_rv_irq #(
   endfunction
 
   // Shadow state for CLIC registers + edge tracking.
+  logic [CLIC_TOTAL-1:0] clic_hw_raw;
   logic [CLIC_TOTAL-1:0] clic_hw;
   logic [CLIC_TOTAL-1:0] clic_has_hw;
   always_comb begin
-    clic_hw     = '0;
+    clic_hw_raw = '0;
     clic_has_hw = '0;
-    clic_hw[RV_IRQ_MSI]     = clic_sw_irq_i;
-    clic_hw[RV_IRQ_MTI]     = clic_timer_irq_i;
-    clic_hw[RV_IRQ_MEI]     = clic_ext_irq_i;
+    clic_hw_raw[RV_IRQ_MSI] = clic_sw_irq_i;
+    clic_hw_raw[RV_IRQ_MTI] = clic_timer_irq_i;
+    clic_hw_raw[RV_IRQ_MEI] = clic_ext_irq_i;
     clic_has_hw[RV_IRQ_MSI] = 1'b1;
     clic_has_hw[RV_IRQ_MTI] = 1'b1;
     clic_has_hw[RV_IRQ_MEI] = 1'b1;
     for (int k = 0; k < CLIC_IRQS; k = k + 1) begin
-      clic_hw[16 + k]     = clic_irq_i[k];
+      clic_hw_raw[16 + k] = clic_irq_i[k];
       clic_has_hw[16 + k] = 1'b1;
     end
   end
+
+  generate
+    if (CLIC_REG_IN) begin : gen_fv_clic_reg_in
+      logic [CLIC_TOTAL-1:0] clic_hw_q;
+      always_ff @(posedge clk) begin
+        if (in_rst) clic_hw_q <= '0;
+        else        clic_hw_q <= clic_hw_raw;
+      end
+      assign clic_hw = clic_hw_q;
+    end else begin : gen_fv_clic_comb_in
+      assign clic_hw = clic_hw_raw;
+    end
+  endgenerate
 
   logic [3:0]            sh_nlbits;
   logic [CLIC_TOTAL-1:0] sh_hw_prev;
@@ -361,6 +386,19 @@ module fv_rv_irq #(
     end
   end
 
+  rv_clic_irq_t sh_clic_irq_q;
+  always_ff @(posedge clk) begin
+    if (in_rst || irq_ack_i || clic_wr) begin
+      sh_clic_irq_q <= RV_CLIC_IRQ_IDLE;
+    end else begin
+      sh_clic_irq_q.valid <= ref_v && (ref_lvl > ref_thresh);
+      sh_clic_irq_q.id    <= ref_id;
+      sh_clic_irq_q.level <= ref_lvl;
+      sh_clic_irq_q.shv   <= ref_shv;
+      sh_clic_irq_q.priv  <= RV_PRIV_M;
+    end
+  end
+
   always_comb begin
     if (f_past_valid) begin
       assert(clic_apb_o.pready);
@@ -368,17 +406,26 @@ module fv_rv_irq #(
       assert(u_clic.nlbits_q <= 4'd8);
       assert(u_clic.nlbits_q == sh_nlbits);
 
-      // Arbitration output matches flat oracle & threshold gating.
-      assert(clic_irq_o.valid == (ref_v && (ref_lvl > ref_thresh)));
-      assert(clic_irq_o.id    == ref_id);
-      assert(clic_irq_o.level == ref_lvl);
-      assert(clic_irq_o.shv   == ref_shv);
-      assert(clic_irq_o.priv  == RV_PRIV_M);
+      if (CLIC_REG_OUT) begin
+        // Registered arbitration output matches pipelined shadow oracle, and
+        // flushes to IDLE on reset, irq_ack, or APB register writes.
+        assert(clic_irq_o == sh_clic_irq_q);
+        if (prev_clic_rst || prev_ack || prev_clic_wr) begin
+          assert(clic_irq_o == RV_CLIC_IRQ_IDLE);
+        end
+      end else begin
+        // Arbitration output matches flat oracle & threshold gating.
+        assert(clic_irq_o.valid == (ref_v && (ref_lvl > ref_thresh)));
+        assert(clic_irq_o.id    == ref_id);
+        assert(clic_irq_o.level == ref_lvl);
+        assert(clic_irq_o.shv   == ref_shv);
+        assert(clic_irq_o.priv  == RV_PRIV_M);
 
-      // If valid, winning level strictly exceeds both mintstatus_mil and mintthresh.
-      if (clic_irq_o.valid) begin
-        assert(clic_irq_o.level > mintstatus_mil_i);
-        assert(clic_irq_o.level > mintthresh_i);
+        // If valid, winning level strictly exceeds both mintstatus_mil and mintthresh.
+        if (clic_irq_o.valid) begin
+          assert(clic_irq_o.level > mintstatus_mil_i);
+          assert(clic_irq_o.level > mintthresh_i);
+        end
       end
 
       // Readback check for cliccfg / clicinfo.
