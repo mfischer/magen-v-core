@@ -35,6 +35,8 @@ module magen_v_soc_top #(
   /* verilator lint_off UNUSEDPARAM */
   parameter int          CORE_PROFILE     = magen_v_top_pkg::PROFILE_FULL,
   parameter int          RV_IRQ_CTRL      = magen_v_top_pkg::RV_IRQ_CLIC,
+  parameter bit          CLIC_REG_IN      = 1'b0,
+  parameter bit          CLIC_REG_OUT     = 1'b0,
   parameter bit          EXT_AXI_EN       = 1'b0,
   parameter bit          PMP_EN           = 1'b1,
   parameter int unsigned PMP_REGIONS      = 8,
@@ -588,7 +590,9 @@ module magen_v_soc_top #(
     if (RV_IRQ_CTRL == RV_IRQ_CLIC) begin : gen_rv_clic
       rv_clic #(
         .NUM_IRQS   (NUM_IRQS),
-        .INTCTLBITS (4)
+        .INTCTLBITS (4),
+        .REG_IN     (CLIC_REG_IN),
+        .REG_OUT    (CLIC_REG_OUT)
       ) u_clic (
         .clk              (clk),
         .rst              (rst),

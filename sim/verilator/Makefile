@@ -156,6 +156,7 @@ lint-rv-lite:
 	$(VERILATOR) --lint-only -Wall -Wno-UNOPTFLAT -I$(RTL_DIR)/pkg +define+SIM_TRACE --top-module $(RV_LITE_TOP) -GRV_IRQ_CTRL=1 $(RTL_RV_LITE_SRCS)
 	$(VERILATOR) --lint-only -Wall -Wno-UNOPTFLAT -I$(RTL_DIR)/pkg +define+SIM_TRACE --top-module $(RV_LITE_TOP) -GDBG_EN=0 -GPMP_EN=0 -GFAST_MUL=0 -GBM_EN=0 -GCFI_EN=0 $(RTL_RV_LITE_SRCS)
 	$(VERILATOR) --lint-only -Wall -Wno-UNOPTFLAT -I$(RTL_DIR)/pkg +define+SIM_TRACE --top-module $(RV_LITE_TOP) -GFI_HARDEN_EN=1 -GECC_EN=1 $(RTL_RV_LITE_SRCS)
+	$(VERILATOR) --lint-only -Wall -Wno-UNOPTFLAT -I$(RTL_DIR)/pkg +define+SIM_TRACE --top-module $(RV_LITE_TOP) -GCLIC_REG_IN=1 -GCLIC_REG_OUT=1 $(RTL_RV_LITE_SRCS)
 
 $(RV_LITE_BIN): tb_soc.cpp elf_loader.hpp $(RTL_RV_LITE_SRCS)
 	$(VERILATOR) --cc --exe --build -j 0 -Wall -Wno-UNOPTFLAT -Wno-PINMISSING --top-module $(RV_LITE_TOP) \
@@ -230,22 +231,24 @@ $(UNIT_ELF_LOADER_BIN): tests/test_elf_loader.cpp elf_loader.hpp
 $(UNIT_RV_SYS_BIN): $(RTL_DIR)/pkg/ahb5_pkg.sv $(RTL_DIR)/pkg/magen_v_fsm_pkg.sv $(RTL_DIR)/pkg/rv_isa_pkg.sv \
 		$(RTL_DIR)/core/rv_pmp.sv $(RTL_DIR)/core/rv_clint.sv $(RTL_DIR)/core/rv_clic.sv \
 		$(RTL_DIR)/core/rv_plic.sv $(RTL_DIR)/core/rv_iopmp.sv tests/test_rv_sys.cpp
-	@mkdir -p $(addprefix obj_dir_unit_rv_sys/,pmp pmp_nosme clint clint_div4 clic plic iopmp)
+	@mkdir -p $(addprefix obj_dir_unit_rv_sys/,pmp pmp_nosme clint clint_div4 clic clic_pipe plic iopmp)
 	$(VERILATOR) --cc --build -j 0 -Wall -I$(RTL_DIR)/pkg --Mdir obj_dir_unit_rv_sys/pmp --top-module rv_pmp $(RTL_DIR)/pkg/rv_isa_pkg.sv $(RTL_DIR)/core/rv_pmp.sv
 	$(VERILATOR) --cc --build -j 0 -Wall -I$(RTL_DIR)/pkg -GSMEPMP_EN=0 --prefix Vrv_pmp_nosme --Mdir obj_dir_unit_rv_sys/pmp_nosme --top-module rv_pmp $(RTL_DIR)/pkg/rv_isa_pkg.sv $(RTL_DIR)/core/rv_pmp.sv
 	$(VERILATOR) --cc --build -j 0 -Wall -I$(RTL_DIR)/pkg --Mdir obj_dir_unit_rv_sys/clint --top-module rv_clint $(RTL_DIR)/pkg/ahb5_pkg.sv $(RTL_DIR)/core/rv_clint.sv
 	$(VERILATOR) --cc --build -j 0 -Wall -I$(RTL_DIR)/pkg -GMTIME_DIV=4 --prefix Vrv_clint_div4 --Mdir obj_dir_unit_rv_sys/clint_div4 --top-module rv_clint $(RTL_DIR)/pkg/ahb5_pkg.sv $(RTL_DIR)/core/rv_clint.sv
 	$(VERILATOR) --cc --build -j 0 -Wall -I$(RTL_DIR)/pkg --Mdir obj_dir_unit_rv_sys/clic --top-module rv_clic $(RTL_DIR)/pkg/ahb5_pkg.sv $(RTL_DIR)/pkg/rv_isa_pkg.sv $(RTL_DIR)/core/rv_clic.sv
+	$(VERILATOR) --cc --build -j 0 -Wall -I$(RTL_DIR)/pkg -GREG_IN=1 -GREG_OUT=1 --prefix Vrv_clic_pipe --Mdir obj_dir_unit_rv_sys/clic_pipe --top-module rv_clic $(RTL_DIR)/pkg/ahb5_pkg.sv $(RTL_DIR)/pkg/rv_isa_pkg.sv $(RTL_DIR)/core/rv_clic.sv
 	$(VERILATOR) --cc --build -j 0 -Wall -I$(RTL_DIR)/pkg --Mdir obj_dir_unit_rv_sys/plic --top-module rv_plic $(RTL_DIR)/pkg/ahb5_pkg.sv $(RTL_DIR)/core/rv_plic.sv
 	$(VERILATOR) --cc --build -j 0 -Wall -I$(RTL_DIR)/pkg -GFI_HARDEN_EN=1 --public-flat-rw --Mdir obj_dir_unit_rv_sys/iopmp --top-module rv_iopmp $(RTL_DIR)/pkg/ahb5_pkg.sv $(RTL_DIR)/pkg/magen_v_fsm_pkg.sv $(RTL_DIR)/core/rv_iopmp.sv
 	$(CXX) $(UNIT_CXX_FLAGS) \
-		$(addprefix -Iobj_dir_unit_rv_sys/,pmp pmp_nosme clint clint_div4 clic plic iopmp) \
+		$(addprefix -Iobj_dir_unit_rv_sys/,pmp pmp_nosme clint clint_div4 clic clic_pipe plic iopmp) \
 		tests/test_rv_sys.cpp \
 		obj_dir_unit_rv_sys/pmp/Vrv_pmp__ALL.a \
 		obj_dir_unit_rv_sys/pmp_nosme/Vrv_pmp_nosme__ALL.a \
 		obj_dir_unit_rv_sys/clint/Vrv_clint__ALL.a \
 		obj_dir_unit_rv_sys/clint_div4/Vrv_clint_div4__ALL.a \
 		obj_dir_unit_rv_sys/clic/Vrv_clic__ALL.a \
+		obj_dir_unit_rv_sys/clic_pipe/Vrv_clic_pipe__ALL.a \
 		obj_dir_unit_rv_sys/plic/Vrv_plic__ALL.a \
 		obj_dir_unit_rv_sys/iopmp/Vrv_iopmp__ALL.a \
 		obj_dir_unit_rv_sys/pmp/verilated*.o $(UNIT_LD_FLAGS) -o $@

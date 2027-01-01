@@ -6,6 +6,8 @@
 
 module mgv_soc_top #(
   parameter int          RV_IRQ_CTRL      = magen_v_top_pkg::RV_IRQ_CLIC,
+  parameter bit          CLIC_REG_IN      = 1'b0,
+  parameter bit          CLIC_REG_OUT     = 1'b0,
   parameter bit          PMP_EN           = 1'b1,
   parameter int unsigned PMP_REGIONS      = 16,
   parameter bit          USER_MODE_EN     = 1'b1,
@@ -56,6 +58,8 @@ module mgv_soc_top #(
   magen_v_soc_top #(
     .CORE_PROFILE     (magen_v_top_pkg::PROFILE_FULL),
     .RV_IRQ_CTRL      (RV_IRQ_CTRL),
+    .CLIC_REG_IN      (CLIC_REG_IN),
+    .CLIC_REG_OUT     (CLIC_REG_OUT),
     .EXT_AXI_EN       (1'b0),
     .PMP_EN           (PMP_EN),
     .PMP_REGIONS      (PMP_REGIONS),

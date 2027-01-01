@@ -24,6 +24,7 @@
 #include "Vrv_clint.h"
 #include "Vrv_clint_div4.h"
 #include "Vrv_clic.h"
+#include "Vrv_clic_pipe.h"
 #include "Vrv_plic.h"
 #include "Vrv_iopmp.h"
 #include "Vrv_iopmp___024root.h"
@@ -550,6 +551,98 @@ void test_clic() {
   check_true("clic_sw_pend_16", clic_valid(dut.clic_irq_o) && clic_id(dut.clic_irq_o) == 16);
 }
 
+void test_clic_pipe() {
+  std::printf("Testing rv_clic (REG_IN=1, REG_OUT=1)...\n");
+  Vrv_clic_pipe dut{"rv_clic_pipe"};
+  dut.rst              = 1;
+  dut.sw_irq_i         = 0;
+  dut.timer_irq_i      = 0;
+  dut.ext_irq_i        = 0;
+  dut.irq_i            = 0;
+  dut.mintstatus_mil_i = 0;
+  dut.mintthresh_i     = 0;
+  dut.irq_ack_i        = 0;
+  dut.irq_ack_id_i     = 0;
+  set_apb_m2s(dut.apb_m2s_i, 0, false, false, false, 0, 0, 0);
+  tick(dut);
+  tick(dut);
+  dut.rst = 0;
+  dut.eval();
+
+  check_true("clic_pipe_rst_idle", !clic_valid(dut.clic_irq_o));
+
+  // Set cliccfg.nlbits = 2.
+  apb_write(dut, 0x4C000000, (2U << 1), 0x1U);
+
+  // Line 3 (sw_irq_i): pos-level, shv=1, ie=1, ctl=0x80 (level=0xBF, prio=0x3F).
+  apb_write(dut, 0x4C001000 + 4 * 3, (0x80U << 24) | (0x01U << 16) | (1U << 8), 0xEU);
+  // Line 7 (timer_irq_i): pos-level, shv=0, ie=1, ctl=0xB0 (level=0xBF, prio=0xFF).
+  apb_write(dut, 0x4C001000 + 4 * 7, (0xB0U << 24) | (0x00U << 16) | (1U << 8), 0xEU);
+  // Line 16 (irq_i[0]): rising-edge, shv=1, ie=1, ctl=0xC0 (level=0xFF, prio=0x3F).
+  apb_write(dut, 0x4C001000 + 4 * 16, (0xC0U << 24) | (0x03U << 16) | (1U << 8), 0xEU);
+
+  // Assert both sw_irq and timer_irq: registered input + output -> 2-cycle latency.
+  dut.sw_irq_i    = 1;
+  dut.timer_irq_i = 1;
+  dut.eval();
+  check_true("clic_pipe_level_cyc0_idle", !clic_valid(dut.clic_irq_o));
+  tick(dut);  // latches hw_irq_in_q
+  check_true("clic_pipe_level_cyc1_idle", !clic_valid(dut.clic_irq_o));
+  tick(dut);  // latches clic_irq_q
+  check_true("clic_pipe_irq7_valid", clic_valid(dut.clic_irq_o));
+  check_eq("clic_pipe_irq7_id", clic_id(dut.clic_irq_o), 7);
+  check_eq("clic_pipe_irq7_lvl", clic_level(dut.clic_irq_o), 0xBFU);
+  check_eq("clic_pipe_irq7_shv", clic_shv(dut.clic_irq_o), 0);
+  check_eq("clic_pipe_irq7_priv", clic_priv(dut.clic_irq_o), PRIV_M);
+
+  // APB write disabling line 7 flushes clic_irq_o immediately on the write cycle
+  // so no stale line 7 is presented on the following cycle.
+  apb_write(dut, 0x4C001000 + 4 * 7, 0x00U, 0x2U);  // ie=0
+  check_true("clic_pipe_apb_wr_flushed", !clic_valid(dut.clic_irq_o));
+  tick(dut);  // next cycle latches remaining line 3 (sw_irq)
+  check_true("clic_pipe_fallback_irq3", clic_valid(dut.clic_irq_o) && clic_id(dut.clic_irq_o) == 3);
+
+  // Re-enable line 7 and mask at mil=0xBF.
+  apb_write(dut, 0x4C001000 + 4 * 7, (1U << 8), 0x2U);
+  dut.mintstatus_mil_i = 0xBFU;
+  tick(dut);
+  check_true("clic_pipe_masked_by_mil", !clic_valid(dut.clic_irq_o));
+
+  // Rising edge on irq_i[0] (line 16): REG_IN latches hw_irq, next cycle sets ip_edge_q,
+  // following cycle latches clic_irq_q.
+  dut.irq_i = 1ULL;
+  tick(dut);  // hw_irq_in_q[16] <= 1
+  dut.irq_i = 0ULL;
+  tick(dut);  // ip_edge_q[16] <= 1, hw_irq_in_q[16] <= 0
+  tick(dut);  // clic_irq_q <= line 16
+  check_true("clic_pipe_edge_preempts", clic_valid(dut.clic_irq_o));
+  check_eq("clic_pipe_edge_id", clic_id(dut.clic_irq_o), 16);
+  check_eq("clic_pipe_edge_shv", clic_shv(dut.clic_irq_o), 1);
+  check_eq("clic_pipe_edge_lvl", clic_level(dut.clic_irq_o), 0xFFU);
+
+  // Ack line 16 -> clears ip_edge_q[16] AND flushes clic_irq_q immediately (no stale take).
+  dut.irq_ack_i    = 1;
+  dut.irq_ack_id_i = 16;
+  tick(dut);
+  dut.irq_ack_i        = 0;
+  dut.mintstatus_mil_i = 0;
+  dut.eval();
+  check_true("clic_pipe_ack_flushed", !clic_valid(dut.clic_irq_o));
+  tick(dut);  // re-arbitrates to line 7
+  check_true("clic_pipe_post_ack_irq7", clic_valid(dut.clic_irq_o) && clic_id(dut.clic_irq_o) == 7);
+
+  // Drop sw/timer, test SW-written edge pending on line 16 via pstrb[0].
+  dut.sw_irq_i    = 0;
+  dut.timer_irq_i = 0;
+  tick(dut);
+  tick(dut);
+  check_true("clic_pipe_none_pending", !clic_valid(dut.clic_irq_o));
+  apb_write(dut, 0x4C001000 + 4 * 16, 0x01U, 0x1U);
+  check_true("clic_pipe_sw_pend_flushed_wr", !clic_valid(dut.clic_irq_o));
+  tick(dut);
+  check_true("clic_pipe_sw_pend_16", clic_valid(dut.clic_irq_o) && clic_id(dut.clic_irq_o) == 16);
+}
+
 void test_plic() {
   std::printf("Testing rv_plic...\n");
   Vrv_plic dut{"rv_plic"};
@@ -837,6 +930,7 @@ int main(int argc, char** argv) {
   test_pmp();
   test_clint();
   test_clic();
+  test_clic_pipe();
   test_plic();
   test_iopmp();
 
